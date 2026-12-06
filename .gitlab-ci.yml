@@ -23,8 +23,10 @@ pages:
 # openXC7 build (port of .github/workflows/openxc7.yml)
 #
 # Runs only on the self-hosted runner tagged "openxc7" (WSL, shell executor),
-# which already has openXC7 1.0.0 in ~/opt/openxc7. Chip database, LiteX and
-# fasm2frames are set up once under $CI_CACHE and reused.
+# which already has openXC7 main in ~/opt/openxc7 (Yosys main + openXC7's
+# nextpnr-himbaechel main; same commits as .github/workflows/openxc7.yml).
+# Chip database, LiteX and fasm2frames are set up under $CI_CACHE and reused;
+# the chip database is rebuilt when nextpnr changes, LiteX when python3 does.
 #
 # cpu-only is a real gate. with-uberclock is allow_failure: it hits a known
 # nextpnr placement-legalization bug (docs/openxc7_port/main.tex, Issue 9).
@@ -44,20 +46,23 @@ pages:
     - export CHIPDB="$CI_CACHE/chipdb" LITEX_DIR="$CI_CACHE/litex" LITEX_VENV="$CI_CACHE/litex-venv"
     - export PATH="$HOST_HOME/opt/xpack-riscv-none-elf-gcc-15.2.0-1/bin:$PATH"
     - mkdir -p "$CI_CACHE"
-    # Chip database (once)
+    # Chip database (again whenever the nextpnr binary changes)
     - |
-      if [ ! -s "$CHIPDB/xc7a200tfbg484.bin" ]; then
+      NPNR_ID=$(sha256sum "$OPENXC7_DIR/bin/nextpnr-himbaechel" | cut -c1-16)
+      if [ ! -s "$CHIPDB/xc7a200tfbg484.bin" ] || [ "$(cat "$CHIPDB/nextpnr.id" 2>/dev/null)" != "$NPNR_ID" ]; then
         ( source "$OPENXC7_DIR/export.sh"
+          rm -rf "$CHIPDB"
           mkdir -p "$CHIPDB"
           python3 "$OPENXC7_DIR/share/nextpnr/himbaechel/uarch/xilinx/gen/xilinx_gen.py" \
             --xray "$OPENXC7_DIR/share/nextpnr/prjxray-db/artix7" \
             --device xc7a200t --bba "$CI_CACHE/xc7a200t.bba"
           bbasm -l "$CI_CACHE/xc7a200t.bba" "$CHIPDB/xc7a200tfbg484.bin"
-          rm "$CI_CACHE/xc7a200t.bba" )
+          rm "$CI_CACHE/xc7a200t.bba"
+          echo "$NPNR_ID" > "$CHIPDB/nextpnr.id" )
       fi
-    # LiteX (once)
+    # LiteX (again when the venv no longer runs, e.g. after a python3 upgrade)
     - |
-      if [ ! -x "$LITEX_VENV/bin/litex_term" ]; then
+      if ! "$LITEX_VENV/bin/python" -c "import litex, pip" 2>/dev/null; then
         rm -rf "$LITEX_VENV" "$LITEX_DIR"
         python3 -m venv "$LITEX_VENV"
         "$LITEX_VENV/bin/python" -m pip install -U pip setuptools wheel meson ninja

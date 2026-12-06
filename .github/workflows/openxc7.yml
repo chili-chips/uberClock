@@ -1,7 +1,8 @@
 name: openXC7 build
 
-# Vivado-free build of the SoC with openXC7 1.0.0 (Yosys + nextpnr-himbaechel
-# + prjxray). Mirrors the step-by-step instructions in README.md ("Building
+# Vivado-free build of the SoC with openXC7 main (Yosys main + openXC7's
+# nextpnr-himbaechel main + prjxray), pinned to the same commits as the
+# self-hosted GitLab runner (.gitlab-ci.yml). Mirrors the step-by-step instructions in README.md ("Building
 # with openXC7") and docs/openxc7_port/main.tex.
 #
 # WP7 ("Port from Vivado to openXC7") asks for CI to be running, not for
@@ -27,7 +28,11 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  OPENXC7_TAG: "1.0.0"
+  # openXC7 tracks main, not releases. Bump all three together; the cache
+  # keys below follow them.
+  OPENXC7_INSTALLER: ed5fa643b4ad74ce653b367da1cfa8b0a85cec5a  # toolchain-installer main
+  YOSYS_HASH: f960e97296c3cc4c292687bd6f40a91fb310b3f1         # Yosys main 2026-11-26
+  NEXTPNR_HASH: 7077312a9a78169c8fc43bf104bebcf1c9928e05       # openXC7 nextpnr main 2026-11-26
   OPENXC7_DIR: /home/runner/openxc7
   CHIPDB: /home/runner/openxc7-chipdb
   LITEX_DIR: /home/runner/litex
@@ -66,8 +71,11 @@ jobs:
       # run time, so install its package list on every run.
       - name: Install openXC7 dependencies
         run: |
-          git clone --depth 1 --branch "$OPENXC7_TAG" \
-            https://github.com/openXC7/toolchain-installer "$RUNNER_TEMP/openxc7-installer"
+          git clone https://github.com/openXC7/toolchain-installer "$RUNNER_TEMP/openxc7-installer"
+          git -C "$RUNNER_TEMP/openxc7-installer" checkout --detach "$OPENXC7_INSTALLER"
+          sed -i -e "s/^YOSYS_HASH=.*/YOSYS_HASH=$YOSYS_HASH/" \
+                 -e "s/^NEXTPNR_HASH=.*/NEXTPNR_HASH=$NEXTPNR_HASH/" \
+            "$RUNNER_TEMP/openxc7-installer/toolchain-sources-builder.sh"
           eval "$(sed -n '/^APT_DEPENDENCIES=(/,/)/p' "$RUNNER_TEMP/openxc7-installer/toolchain-sources-builder.sh")"
           sudo apt-get update
           sudo apt-get install -y "${APT_DEPENDENCIES[@]}"
@@ -82,7 +90,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ${{ env.OPENXC7_DIR }}
-          key: openxc7-${{ env.OPENXC7_TAG }}-ubuntu-24.04-v1
+          key: openxc7-${{ env.OPENXC7_INSTALLER }}-${{ env.YOSYS_HASH }}-${{ env.NEXTPNR_HASH }}-ubuntu-24.04-v1
 
       - name: Build openXC7 toolchain
         if: steps.toolchain-cache.outputs.cache-hit != 'true'
@@ -102,7 +110,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ${{ env.CHIPDB }}
-          key: openxc7-chipdb-xc7a200t-${{ env.OPENXC7_TAG }}-v1
+          key: openxc7-chipdb-xc7a200t-${{ env.NEXTPNR_HASH }}-v1
 
       - name: Generate chip database
         if: steps.chipdb-cache.outputs.cache-hit != 'true'
