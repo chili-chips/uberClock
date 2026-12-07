@@ -33,7 +33,7 @@ module soc_csr
 
    csr csr_inst (
       .clk                  (bus.clk),
-      .rst                  (~bus.arst_n),
+      .arst_n               (bus.arst_n),  // asynchronous (MakefileCSR --default-reset arst_n)
 
       .s_cpuif_req          (bus.vld),
       .s_cpuif_req_is_wr    (|bus.we),
