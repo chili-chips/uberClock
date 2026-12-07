@@ -33,6 +33,7 @@ $(PKRDLHDR): $(COSIMRDL)
 
 rtl: $(RDLSRC)
 	@peakrdl regblock $^ -o $(GENDIR)/ --cpuif passthrough --top $(RDLCSRTOP)
+	@perl $(RDLDIR)/pack-structs.pl $(GENDIR)/$(RDLCSRTOP).sv $(GENDIR)/$(RDLCSRTOP)_pkg.sv   # its structs packed
 
 $(PKRDLHTML): $(RDLSRC)
 	@peakrdl html $^ -o $@ --top $(RDLWGTOP)

@@ -65,8 +65,8 @@ module csr (
     //--------------------------------------------------------------------------
     // Address Decode
     //--------------------------------------------------------------------------
-    typedef struct {
-        struct {
+    typedef struct packed {
+        struct packed {
             logic rx;
             logic rx_trigger;
             logic tx;
@@ -105,43 +105,43 @@ module csr (
     //--------------------------------------------------------------------------
     // Field logic
     //--------------------------------------------------------------------------
-    typedef struct {
-        struct {
-            struct {
-                struct {
+    typedef struct packed {
+        struct packed {
+            struct packed {
+                struct packed {
                     logic next;
                     logic load_next;
                 } read;
             } rx_trigger;
-            struct {
-                struct {
+            struct packed {
+                struct packed {
                     logic [7:0] next;
                     logic load_next;
                 } data;
             } tx;
-            struct {
-                struct {
+            struct packed {
+                struct packed {
                     logic next;
                     logic load_next;
                 } write;
             } tx_trigger;
         } uart;
-        struct {
-            struct {
+        struct packed {
+            struct packed {
                 logic next;
                 logic load_next;
             } led1;
-            struct {
+            struct packed {
                 logic next;
                 logic load_next;
             } led2;
         } gpio;
-        struct {
-            struct {
+        struct packed {
+            struct packed {
                 logic [13:0] next;
                 logic load_next;
             } ch2;
-            struct {
+            struct packed {
                 logic [13:0] next;
                 logic load_next;
             } ch1;
@@ -149,37 +149,37 @@ module csr (
     } field_combo_t;
     field_combo_t field_combo;
 
-    typedef struct {
-        struct {
-            struct {
-                struct {
+    typedef struct packed {
+        struct packed {
+            struct packed {
+                struct packed {
                     logic value;
                 } read;
             } rx_trigger;
-            struct {
-                struct {
+            struct packed {
+                struct packed {
                     logic [7:0] value;
                 } data;
             } tx;
-            struct {
-                struct {
+            struct packed {
+                struct packed {
                     logic value;
                 } write;
             } tx_trigger;
         } uart;
-        struct {
-            struct {
+        struct packed {
+            struct packed {
                 logic value;
             } led1;
-            struct {
+            struct packed {
                 logic value;
             } led2;
         } gpio;
-        struct {
-            struct {
+        struct packed {
+            struct packed {
                 logic [13:0] value;
             } ch2;
-            struct {
+            struct packed {
                 logic [13:0] value;
             } ch1;
         } dac;
