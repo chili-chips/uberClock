@@ -7,8 +7,6 @@ package csr_pkg;
     localparam CSR_MIN_ADDR_WIDTH = 6;
     localparam CSR_SIZE = 'h24;
 
-    
-
     typedef struct packed {
         logic [7:0] next;
     } csr__uart__rx__data__in_t;

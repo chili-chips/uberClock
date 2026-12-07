@@ -3,7 +3,7 @@
 
 module csr (
         input wire clk,
-        input wire rst,
+        input wire arst_n,
 
         input wire s_cpuif_req,
         input wire s_cpuif_req_is_wr,
@@ -79,24 +79,32 @@ module csr (
         logic hw_version;
     } decoded_reg_strb_t;
     decoded_reg_strb_t decoded_reg_strb;
+    logic decoded_err;
+    logic [5:0] decoded_addr;
     logic decoded_req;
     logic decoded_req_is_wr;
     logic [31:0] decoded_wr_data;
     logic [31:0] decoded_wr_biten;
 
     always_comb begin
-        decoded_reg_strb.uart.rx = cpuif_req_masked & (cpuif_addr == 6'h0);
+        automatic logic is_valid_addr;
+        automatic logic is_valid_rw;
+        is_valid_addr = '1; // No valid address check
+        is_valid_rw = '1; // No valid RW check
+        decoded_reg_strb.uart.rx = cpuif_req_masked & (cpuif_addr == 6'h0) & !cpuif_req_is_wr;
         decoded_reg_strb.uart.rx_trigger = cpuif_req_masked & (cpuif_addr == 6'h4);
         decoded_reg_strb.uart.tx = cpuif_req_masked & (cpuif_addr == 6'h8);
         decoded_reg_strb.uart.tx_trigger = cpuif_req_masked & (cpuif_addr == 6'hc);
         decoded_reg_strb.gpio = cpuif_req_masked & (cpuif_addr == 6'h10);
-        decoded_reg_strb.hw_id = cpuif_req_masked & (cpuif_addr == 6'h14);
-        decoded_reg_strb.adc = cpuif_req_masked & (cpuif_addr == 6'h18);
+        decoded_reg_strb.hw_id = cpuif_req_masked & (cpuif_addr == 6'h14) & !cpuif_req_is_wr;
+        decoded_reg_strb.adc = cpuif_req_masked & (cpuif_addr == 6'h18) & !cpuif_req_is_wr;
         decoded_reg_strb.dac = cpuif_req_masked & (cpuif_addr == 6'h1c);
-        decoded_reg_strb.hw_version = cpuif_req_masked & (cpuif_addr == 6'h20);
+        decoded_reg_strb.hw_version = cpuif_req_masked & (cpuif_addr == 6'h20) & !cpuif_req_is_wr;
+        decoded_err = '0;
     end
 
     // Pass down signals to next stage
+    assign decoded_addr = cpuif_addr;
     assign decoded_req = cpuif_req_masked;
     assign decoded_req_is_wr = cpuif_req_is_wr;
     assign decoded_wr_data = cpuif_wr_data;
@@ -203,8 +211,8 @@ module csr (
         field_combo.uart.rx_trigger.read.next = next_c;
         field_combo.uart.rx_trigger.read.load_next = load_next_c;
     end
-    always_ff @(posedge clk) begin
-        if(rst) begin
+    always_ff @(posedge clk or negedge arst_n) begin
+        if(~arst_n) begin
             field_storage.uart.rx_trigger.read.value <= 1'h0;
         end else begin
             if(field_combo.uart.rx_trigger.read.load_next) begin
@@ -226,8 +234,8 @@ module csr (
         field_combo.uart.tx.data.next = next_c;
         field_combo.uart.tx.data.load_next = load_next_c;
     end
-    always_ff @(posedge clk) begin
-        if(rst) begin
+    always_ff @(posedge clk or negedge arst_n) begin
+        if(~arst_n) begin
             field_storage.uart.tx.data.value <= 8'h0;
         end else begin
             if(field_combo.uart.tx.data.load_next) begin
@@ -253,8 +261,8 @@ module csr (
         field_combo.uart.tx_trigger.write.next = next_c;
         field_combo.uart.tx_trigger.write.load_next = load_next_c;
     end
-    always_ff @(posedge clk) begin
-        if(rst) begin
+    always_ff @(posedge clk or negedge arst_n) begin
+        if(~arst_n) begin
             field_storage.uart.tx_trigger.write.value <= 1'h0;
         end else begin
             if(field_combo.uart.tx_trigger.write.load_next) begin
@@ -276,8 +284,8 @@ module csr (
         field_combo.gpio.led1.next = next_c;
         field_combo.gpio.led1.load_next = load_next_c;
     end
-    always_ff @(posedge clk) begin
-        if(rst) begin
+    always_ff @(posedge clk or negedge arst_n) begin
+        if(~arst_n) begin
             field_storage.gpio.led1.value <= 1'h0;
         end else begin
             if(field_combo.gpio.led1.load_next) begin
@@ -299,8 +307,8 @@ module csr (
         field_combo.gpio.led2.next = next_c;
         field_combo.gpio.led2.load_next = load_next_c;
     end
-    always_ff @(posedge clk) begin
-        if(rst) begin
+    always_ff @(posedge clk or negedge arst_n) begin
+        if(~arst_n) begin
             field_storage.gpio.led2.value <= 1'h0;
         end else begin
             if(field_combo.gpio.led2.load_next) begin
@@ -324,8 +332,8 @@ module csr (
         field_combo.dac.ch2.next = next_c;
         field_combo.dac.ch2.load_next = load_next_c;
     end
-    always_ff @(posedge clk) begin
-        if(rst) begin
+    always_ff @(posedge clk or negedge arst_n) begin
+        if(~arst_n) begin
             field_storage.dac.ch2.value <= 14'h0;
         end else begin
             if(field_combo.dac.ch2.load_next) begin
@@ -347,8 +355,8 @@ module csr (
         field_combo.dac.ch1.next = next_c;
         field_combo.dac.ch1.load_next = load_next_c;
     end
-    always_ff @(posedge clk) begin
-        if(rst) begin
+    always_ff @(posedge clk or negedge arst_n) begin
+        if(~arst_n) begin
             field_storage.dac.ch1.value <= 14'h0;
         end else begin
             if(field_combo.dac.ch1.load_next) begin
@@ -372,51 +380,56 @@ module csr (
     // Readback
     //--------------------------------------------------------------------------
 
+    logic [5:0] rd_mux_addr;
+    assign rd_mux_addr = decoded_addr;
+
     logic readback_err;
     logic readback_done;
     logic [31:0] readback_data;
-
-    // Assign readback values to a flattened array
-    logic [31:0] readback_array[9];
-    assign readback_array[0][7:0] = (decoded_reg_strb.uart.rx && !decoded_req_is_wr) ? hwif_in.uart.rx.data.next : '0;
-    assign readback_array[0][29:8] = '0;
-    assign readback_array[0][30:30] = (decoded_reg_strb.uart.rx && !decoded_req_is_wr) ? hwif_in.uart.rx.oflow.next : '0;
-    assign readback_array[0][31:31] = (decoded_reg_strb.uart.rx && !decoded_req_is_wr) ? hwif_in.uart.rx.valid.next : '0;
-    assign readback_array[1][0:0] = (decoded_reg_strb.uart.rx_trigger && !decoded_req_is_wr) ? field_storage.uart.rx_trigger.read.value : '0;
-    assign readback_array[1][31:1] = '0;
-    assign readback_array[2][7:0] = (decoded_reg_strb.uart.tx && !decoded_req_is_wr) ? field_storage.uart.tx.data.value : '0;
-    assign readback_array[2][30:8] = '0;
-    assign readback_array[2][31:31] = (decoded_reg_strb.uart.tx && !decoded_req_is_wr) ? hwif_in.uart.tx.busy.next : '0;
-    assign readback_array[3][0:0] = (decoded_reg_strb.uart.tx_trigger && !decoded_req_is_wr) ? field_storage.uart.tx_trigger.write.value : '0;
-    assign readback_array[3][31:1] = '0;
-    assign readback_array[4][0:0] = (decoded_reg_strb.gpio && !decoded_req_is_wr) ? hwif_in.gpio.key1.next : '0;
-    assign readback_array[4][1:1] = (decoded_reg_strb.gpio && !decoded_req_is_wr) ? hwif_in.gpio.key2.next : '0;
-    assign readback_array[4][7:2] = '0;
-    assign readback_array[4][8:8] = (decoded_reg_strb.gpio && !decoded_req_is_wr) ? field_storage.gpio.led1.value : '0;
-    assign readback_array[4][9:9] = (decoded_reg_strb.gpio && !decoded_req_is_wr) ? field_storage.gpio.led2.value : '0;
-    assign readback_array[4][31:10] = '0;
-    assign readback_array[5][15:0] = (decoded_reg_strb.hw_id && !decoded_req_is_wr) ? 16'hc10c : '0;
-    assign readback_array[5][31:16] = (decoded_reg_strb.hw_id && !decoded_req_is_wr) ? 16'hccae : '0;
-    assign readback_array[6][11:0] = (decoded_reg_strb.adc && !decoded_req_is_wr) ? hwif_in.adc.ch2.next : '0;
-    assign readback_array[6][15:12] = '0;
-    assign readback_array[6][27:16] = (decoded_reg_strb.adc && !decoded_req_is_wr) ? hwif_in.adc.ch1.next : '0;
-    assign readback_array[6][31:28] = '0;
-    assign readback_array[7][13:0] = (decoded_reg_strb.dac && !decoded_req_is_wr) ? field_storage.dac.ch2.value : '0;
-    assign readback_array[7][15:14] = '0;
-    assign readback_array[7][29:16] = (decoded_reg_strb.dac && !decoded_req_is_wr) ? field_storage.dac.ch1.value : '0;
-    assign readback_array[7][31:30] = '0;
-    assign readback_array[8][15:0] = (decoded_reg_strb.hw_version && !decoded_req_is_wr) ? 16'h0 : '0;
-    assign readback_array[8][23:16] = (decoded_reg_strb.hw_version && !decoded_req_is_wr) ? 8'h1 : '0;
-    assign readback_array[8][31:24] = (decoded_reg_strb.hw_version && !decoded_req_is_wr) ? 8'h0 : '0;
-
-    // Reduce the array
     always_comb begin
         automatic logic [31:0] readback_data_var;
+        readback_data_var = '0;
+        if(rd_mux_addr == 6'h0) begin
+            readback_data_var[7:0] = hwif_in.uart.rx.data.next;
+            readback_data_var[30] = hwif_in.uart.rx.oflow.next;
+            readback_data_var[31] = hwif_in.uart.rx.valid.next;
+        end
+        if(rd_mux_addr == 6'h4) begin
+            readback_data_var[0] = field_storage.uart.rx_trigger.read.value;
+        end
+        if(rd_mux_addr == 6'h8) begin
+            readback_data_var[7:0] = field_storage.uart.tx.data.value;
+            readback_data_var[31] = hwif_in.uart.tx.busy.next;
+        end
+        if(rd_mux_addr == 6'hc) begin
+            readback_data_var[0] = field_storage.uart.tx_trigger.write.value;
+        end
+        if(rd_mux_addr == 6'h10) begin
+            readback_data_var[0] = hwif_in.gpio.key1.next;
+            readback_data_var[1] = hwif_in.gpio.key2.next;
+            readback_data_var[8] = field_storage.gpio.led1.value;
+            readback_data_var[9] = field_storage.gpio.led2.value;
+        end
+        if(rd_mux_addr == 6'h14) begin
+            readback_data_var[15:0] = 16'hc10c;
+            readback_data_var[31:16] = 16'hccae;
+        end
+        if(rd_mux_addr == 6'h18) begin
+            readback_data_var[11:0] = hwif_in.adc.ch2.next;
+            readback_data_var[27:16] = hwif_in.adc.ch1.next;
+        end
+        if(rd_mux_addr == 6'h1c) begin
+            readback_data_var[13:0] = field_storage.dac.ch2.value;
+            readback_data_var[29:16] = field_storage.dac.ch1.value;
+        end
+        if(rd_mux_addr == 6'h20) begin
+            readback_data_var[15:0] = 16'h0;
+            readback_data_var[23:16] = 8'h1;
+            readback_data_var[31:24] = 8'h0;
+        end
+        readback_data = readback_data_var;
         readback_done = decoded_req & ~decoded_req_is_wr;
         readback_err = '0;
-        readback_data_var = '0;
-        for(int i=0; i<9; i++) readback_data_var |= readback_array[i];
-        readback_data = readback_data_var;
     end
 
     assign cpuif_rd_ack = readback_done;
