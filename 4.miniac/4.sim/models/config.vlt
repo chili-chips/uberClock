@@ -20,3 +20,12 @@ lint_off -rule UNOPTFLAT
 lint_off -rule BLKANDNBLK
 lint_off -rule WIDTHEXPAND
 lint_off -rule WIDTHTRUNC
+// Xilinx unisim simulation models (no-change: kept as AMD ships them):
+// timing (specify) is not simulated; they write one variable from several
+// plain always blocks (both clock edges, async set/reset) and assign
+// procedurally to variables with a declaration initial value, which is legal
+// and simulates as written; IDDR uses Verilog-1995 'assign' in procedures
+lint_off -rule SPECIFYIGN -file "*/models/no-change/*"
+lint_off -rule MULTIDRIVENPROC -file "*/models/no-change/*"
+lint_off -rule PROCASSINIT -file "*/models/no-change/*"
+lint_off -rule IEEEMAYDEPRECATE -file "*/models/no-change/*"

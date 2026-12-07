@@ -15,12 +15,8 @@
 //     • Synthesizable variant:
 //         - Xilinx PLLE2_BASE
 //     • Simulation-only variant (`SIM_ONLY`):
-//         - Simple behavioural 80 MHz model
+//         - Simple behavioural model, at the period of soc_pkg::PERIOD_PS
 //==========================================================================
-
-`ifdef SIM_ONLY
-   `timescale 1ps/1ps
-`endif
 
 module fpga_pll_80M
 (
@@ -31,15 +27,20 @@ module fpga_pll_80M
 );
 
 `ifdef SIM_ONLY
+// Same clock as the PLLE2_BASE below makes (65 MHz): soc_pkg::PERIOD_PS,
+// which the UART 1us tick (bit timing) and the firmware count on.
+// No `timescale here: the simulator sets 1ps (Verilator --timescale-override).
+   localparam int HALF_PERIOD_PS = soc_pkg::PERIOD_PS / 2;
+
    initial begin
       sys_pll_clk    = 1'b0;
       sys_pll_locked = 1'b0;
-      #40_000;
+      #40ns;
       sys_pll_locked = 1'b1;
    end
 
    always begin
-      #6_250 sys_pll_clk = ~sys_pll_clk;
+      #(HALF_PERIOD_PS * 1ps) sys_pll_clk = ~sys_pll_clk;
    end
 
 `else

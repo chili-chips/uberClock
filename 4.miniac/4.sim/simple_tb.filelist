@@ -12,6 +12,7 @@ ${SIM_DIR}/models/no-change/glbl.v
 ${SIM_DIR}/models/no-change/BUFG.v
 ${SIM_DIR}/models/no-change/BUFGMUX.v
 ${SIM_DIR}/models/no-change/IBUFGDS.v
+${SIM_DIR}/models/no-change/IDDR.v
 ${SIM_DIR}/models/no-change/ODDR.v
 
 ${SIM_DIR}/${TB_NAME}.sv

@@ -241,9 +241,10 @@ module picorv32 #(
   // pcpi_insn: registered only when WITH_PCPI (it feeds the PCPI cores
   // below), tied to 0 otherwise -- one driver either way.
   // Upstream PicoRV32 registers it on every Stage-2 decode regardless.
-  // stage2_decode_trigger is declared here, ahead of its first use; it is
-  // assigned next to the decoder signals below.
-  logic stage2_decode_trigger;
+  // stage2_decode_trigger and mem_rdata_q are declared here, ahead of their
+  // first use; they are assigned with the decoder and memory signals below.
+  logic        stage2_decode_trigger;
+  logic [31:0] mem_rdata_q;
   generate
     if (WITH_PCPI) begin : g_pcpi_insn_reg
       always_ff @(posedge clk) begin
@@ -376,7 +377,6 @@ module picorv32 #(
   logic [ 1:0] mem_state;
   logic [ 1:0] mem_wordsize;
   logic [31:0] mem_rdata_word;
-  logic [31:0] mem_rdata_q;
   logic        mem_do_prefetch;
   logic        mem_do_rinst;
   logic        mem_do_rdata;

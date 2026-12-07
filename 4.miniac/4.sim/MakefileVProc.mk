@@ -95,6 +95,17 @@ VOBJS            = $(addprefix $(VOBJDIR)/,                   \
 
 USERLIB          = libuser.a
 
+# The user objects and libuser.a depend on BUILD, USER_C and USRCODEDIR
+# (DEFAULT and ISS both make obj/VUserMain0.o): a change throws them away, so a
+# build never mixes them. obj/.build holds the configuration of the last build.
+BUILD_CFG       := $(strip $(BUILD) $(USRCODEDIR) $(USER_C))
+BUILD_STAMP      = $(VOBJDIR)/.build
+ifneq ("$(MAKECMDGOALS)", "help")
+  ifneq ("$(BUILD_CFG)", "$(shell cat $(BUILD_STAMP) 2>/dev/null)")
+    $(shell rm -rf $(VOBJDIR) $(USERLIB))
+  endif
+endif
+
 ifeq ("$(OSTYPE)", "Linux")
   COSIMLDOPT     = -lcosimlnx
 else
@@ -169,7 +180,9 @@ all: $(TOPFILELIST) $(SIMEXE)
 
 # Rule to build object file temporary directory
 $(VOBJDIR):
-	@mkdir $(VOBJDIR)
+	@mkdir -p $(VOBJDIR)
+
+$(VOBJS): | $(VOBJDIR)
 
 # Rule to build user C sources
 $(VOBJDIR)/%.o: $(USRCODEDIR)/%.c
@@ -177,11 +190,14 @@ $(VOBJDIR)/%.o: $(USRCODEDIR)/%.c
 
 # Rule to build user C++ sources
 $(VOBJDIR)/%.o: $(USRCODEDIR)/%.cpp
-	@$(C++) -c -fPIC $(OPTFLAGS) $(CPPSTD) -Wno-write-strings $(DEFS) $(INCLPATHS) $< -o $@
+	@$(C++) -c -fPIC $(OPTFLAG) $(CPPSTD) -Wno-write-strings $(DEFS) $(INCLPATHS) $< -o $@
 
-# Rule to build library of user code
-$(USERLIB): $(VOBJDIR) $(VOBJS)
-	@ar cr $(USERLIB) $(VOBJS)
+# Rule to build library of user code: a new archive (ar adds to an old one),
+# and the simulator relinks (Verilator's make does not see a new library)
+$(USERLIB): $(VOBJS) | $(VOBJDIR)
+	@rm -f $(USERLIB) $(SIMEXE)
+	@ar crs $(USERLIB) $(VOBJS)
+	@echo "$(BUILD_CFG)" > $(BUILD_STAMP)
 
 #
 # Compile simulation C++ code

@@ -84,3 +84,13 @@ __pycache__/
 
 # REUSE license texts
 !LICENSES/*.txt
+
+# =========================
+# miniac simulation build products
+# =========================
+4.miniac/4.sim/libuser.a
+4.miniac/4.sim/top.filelist
+4.miniac/4.sim/obj/
+4.miniac/4.sim/wave.fst
+4.miniac/4.sim/tb.xml
+4.miniac/4.sim/tb.stems

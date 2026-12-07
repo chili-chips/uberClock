@@ -167,6 +167,7 @@ module uart
 // uart_rx synchronizer
 //--------------------------------------
    logic [1:0] uart_rx_ff;
+   logic       uart_rx_sync;
    always_ff @(negedge arst_n or posedge clk) begin
       if (arst_n == 1'b0) begin
          uart_rx_ff <= '1;      
@@ -240,6 +241,10 @@ module uart
    logic [7:0]  rx_shift;
    logic        rx_fifo_we, rx_fifo_full, rx_oflow;
    logic        rx_fifo_empty;
+
+// bus_vld: the UART bus master (IMEM/BUS FSM below) owns the FIFOs.
+// Declared here, ahead of its first use in the Rx/Tx FIFO ports.
+   logic        bus_vld, bus_vld_next;
 
    always_comb begin
       rx_cnt1us_is0             = (rx_cnt1us == '0);
@@ -571,7 +576,6 @@ module uart
    logic        ram_wen, ram_wen_next;
    logic [31:0] ram_data, ram_data_next;
    logic [31:0] ram_addr, ram_addr_next;
-   logic        bus_vld, bus_vld_next;
    logic [3:0]  bus_we, bus_we_next;
    logic [31:0] bus_addr, bus_addr_next;
    logic [31:0] bus_rdat, bus_rdat_next;

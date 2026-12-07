@@ -57,7 +57,6 @@ compile:
 		-Wall models/config.vlt \
 		+incdir+$(COSIMDIR) \
 		+define+SIM_ONLY \
-		+define+VPROC_SV \
 		-f $(TOP_FILELIST) \
 		-f $(TB_FILELIST) \
 		--top-module $(TB_NAME) \

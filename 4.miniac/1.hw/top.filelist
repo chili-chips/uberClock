@@ -2,12 +2,12 @@
 # List of file to make 'top.sv' design module
 #==========================================================================
 
-#---Target-specific components
-${HW_SRC}/fpgatech_lib/XILINX/fpga_pll_80M.sv
-
 #---Common packages and interfaces
 ${HW_SRC}/ip.infra/soc_pkg.sv
 ${HW_SRC}/ip.infra/soc_if.sv
+
+#---Target-specific components
+${HW_SRC}/fpgatech_lib/XILINX/fpga_pll_80M.sv
 
 #---PeakRDL-generated CSR + SOC CSR wrapper
 ${BLD_DIR}/csr_build/generated-files/csr_pkg.sv
@@ -30,6 +30,10 @@ ${HW_SRC}/ip.cpu/imem.sv
 # PicoRV32
 ${HW_SRC}/ip.cpu/cpu.PICORV32/picorv32.CHILI.sv
 ${HW_SRC}/ip.cpu/soc_cpu.PICORV32.sv
+
+#---ADC and DAC
+${HW_SRC}/adc/adc.v
+${HW_SRC}/dac/dac.v
 
 #---TOP
 ${HW_SRC}/top.sv

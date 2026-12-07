@@ -37,10 +37,9 @@ module tb #(
 
    initial begin
       clk_p      = 1'b0;
-      clk_n      = 1'b0;
       rst_n      = 1'b0;
       clk_80     = 1'b0;
-      key        = 2'b0;
+      key        = 2'b11; // keys are active low: released
 
       fork
          begin : board_rst_n
@@ -71,8 +70,17 @@ module tb #(
 
    logic        uart_rx, uart_tx;
 // verilator lint_off UNUSEDSIGNAL
-   logic [3:2]  led;
-// verilator lint_off UNUSEDSIGNAL
+   logic [3:0]  led;
+
+   logic        ad9238_clk_ch0, ad9238_clk_ch1;
+   logic        da1_clk, da1_wrt, da2_clk, da2_wrt;
+   logic [13:0] da1_data, da2_data;
+// verilator lint_on UNUSEDSIGNAL
+
+// ADC inputs: fixed, distinct codes per channel (no ADC model yet)
+   logic [11:0] ad9238_data_ch0, ad9238_data_ch1;
+   assign ad9238_data_ch0 = 12'h5A5;
+   assign ad9238_data_ch1 = 12'hA5A;
 
    top dut (
       .clk_p   (clk_p),
@@ -84,10 +92,25 @@ module tb #(
       .uart_tx (uart_tx),
 
       // Keys
-      .key_in  (key),
+      .user_key1       (key[1]),
+      .user_key2       (key[2]),
 
       // LEDs
-      .led     (led)
+      .led             (led),
+
+      // ADC
+      .ad9238_clk_ch0  (ad9238_clk_ch0),
+      .ad9238_clk_ch1  (ad9238_clk_ch1),
+      .ad9238_data_ch0 (ad9238_data_ch0),
+      .ad9238_data_ch1 (ad9238_data_ch1),
+
+      // DAC
+      .da1_clk         (da1_clk),
+      .da1_wrt         (da1_wrt),
+      .da1_data        (da1_data),
+      .da2_clk         (da2_clk),
+      .da2_wrt         (da2_wrt),
+      .da2_data        (da2_data)
    );
 
 //--------------------------------------------------------------
